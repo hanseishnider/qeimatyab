@@ -10,7 +10,7 @@
 
   const STAT_LABELS = {
     ok: "پیشنهاد معتبر", no_price: "بدون قیمت قابل‌خواندن", irrelevant: "نامرتبط با جستجو",
-    robots: "ممنوع برای ربات (robots.txt)", timeout: "پاسخ ندادند", network: "خطای شبکه",
+    robots: "ممنوع برای ربات (robots.txt)", http_403: "دسترسی رد شد (۴۰۳)", http_404: "صفحه پیدا نشد", http_429: "محدودیت تعداد درخواست", timeout: "پاسخ ندادند", network: "خطای شبکه",
     not_html: "صفحه وب نبودند", unsafe_url: "آدرس نامعتبر", error: "خطای پردازش",
   };
 
@@ -88,7 +88,7 @@
     state.offers = [];
     state.running = true;
     render();
-    el.tools.hidden = false;
+    el.tools.hidden = true;
     el.stats.hidden = true;
     el.go.disabled = true;
     el.bar.hidden = false;
@@ -101,16 +101,25 @@
     es.onmessage = (ev) => {
       const m = JSON.parse(ev.data);
       if (m.type === "status") setStatus(m.message);
-      else if (m.type === "result") { state.offers.push(m.offer); render(); }
+      else if (m.type === "result") { state.offers.push(m.offer); el.tools.hidden = false; render(); }
       else if (m.type === "progress") {
         el.bar.firstElementChild.style.width = (m.done / m.total * 100) + "%";
         setStatus(`${fmt.format(m.done)} از ${fmt.format(m.total)} صفحه بررسی شد · ${fmt.format(m.found)} پیشنهاد`);
       } else if (m.type === "done") {
-        setStatus(m.found
-          ? `${fmt.format(m.found)} پیشنهاد از ${fmt.format(m.checked)} صفحه پیدا شد.`
-          : "پیشنهادی با قیمت قابل‌خواندن پیدا نشد. نام برند و مدل را دقیق‌تر بنویسید.");
+        const blocked = ((m.stats || {}).http_403 || 0) + ((m.stats || {}).robots || 0);
+        if (m.found) {
+          setStatus(`${fmt.format(m.found)} پیشنهاد از ${fmt.format(m.checked)} صفحه پیدا شد.`);
+        } else if (m.no_search_results) {
+          setStatus("موتور جستجو چیزی برنگرداند (شاید موقتاً محدود شده). چند دقیقه بعد دوباره امتحان کنید.");
+        } else if (m.checked && blocked >= m.checked / 2) {
+          setStatus("بیشتر فروشگاه‌ها دسترسی ربات را رد کردند، برای همین قیمتی خوانده نشد.");
+        } else {
+          setStatus("پیشنهادی با قیمت قابل‌خواندن پیدا نشد. نام برند و مدل را دقیق‌تر بنویسید.");
+        }
         const lines = Object.entries(m.stats || {}).map(([k, v]) => `${STAT_LABELS[k] || k}: ${fmt.format(v)}`);
-        if (lines.length) { el.statsBody.textContent = lines.join(" · "); el.stats.hidden = false; }
+        const bad = (m.failed || []).map((f) => `${f.domain} (${STAT_LABELS[f.reason] || f.reason})`);
+        const text = [lines.join(" · "), bad.length ? "سایت‌های ناموفق: " + bad.join("، ") : ""].filter(Boolean).join("\n");
+        if (text) { el.statsBody.textContent = text; el.stats.hidden = false; }
         finish();
       } else if (m.type === "error") { setStatus(m.message, true); finish(); }
     };

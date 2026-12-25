@@ -71,4 +71,5 @@ main { padding-block: 1.25rem 2rem; min-height: 40vh; }
 }
 
 .stats { margin-top: 1rem; font-size: .9rem; color: var(--muted); }
+.stats p { white-space: pre-line; overflow-wrap: anywhere; }
 .note { padding-block: 0 2.5rem; font-size: .88rem; color: var(--muted); }

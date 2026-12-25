@@ -33,8 +33,7 @@ def _blocked(url: str) -> bool:
     return any(host == d or host.endswith("." + d) or full.startswith(d) for d in BLOCKED_DOMAINS)
 
 
-async def discover(query: str, provider: SearchProvider, s: Settings) -> list[SearchHit]:
-    queries = [f"{query} خرید", f"{query} خرید اقساطی"]
+async def _discover_once(queries: list[str], provider: SearchProvider, s: Settings):
     results = await asyncio.gather(*(provider.search(q, 15) for q in queries), return_exceptions=True)
     ok = [r for r in results if not isinstance(r, Exception)]
     if not ok:
@@ -61,8 +60,29 @@ async def discover(query: str, provider: SearchProvider, s: Settings) -> list[Se
     return hits
 
 
+async def discover(query: str, provider: SearchProvider, s: Settings) -> list[SearchHit]:
+    # اگر عبارت اول نتیجه نداد، با عبارت‌های ساده‌تر دوباره تلاش می‌کنیم
+    attempts = [
+        [f"{query} خرید", f"{query} خرید اقساطی"],
+        [f"{query} قیمت", query],
+    ]
+    last_error: SearchError | None = None
+    for queries in attempts:
+        try:
+            hits = await _discover_once(queries, provider, s)
+        except SearchError as e:
+            last_error = e
+            continue
+        if hits:
+            return hits
+    if last_error:
+        raise last_error
+    return []
+
+
 async def _process(hit: SearchHit, query: str, s: Settings, fetcher: Fetcher, cache: TTLCache):
-    """(offer | None, reason)"""
+    """(offer | None, reason, domain)"""
+    domain = (urlparse(hit.url).hostname or "").removeprefix("www.")
     try:
         offer = cache.get(hit.url)
         if offer is MISS:
@@ -70,16 +90,16 @@ async def _process(hit: SearchHit, query: str, s: Settings, fetcher: Fetcher, ca
             offer = await asyncio.to_thread(extract_offer, page.html, page.url, hit.title)
             cache.set(hit.url, offer)
         if offer is None:
-            return None, "no_price"
+            return None, "no_price", domain
         rel = relevance(query, f"{offer.title} {hit.title}")
         if rel < s.min_relevance:
-            return None, "irrelevant"
-        return replace(offer, relevance=round(rel, 2)), "ok"
+            return None, "irrelevant", domain
+        return replace(offer, relevance=round(rel, 2)), "ok", domain
     except FetchError as e:
-        return None, e.reason
+        return None, e.reason, domain
     except Exception:
         log.exception("processing failed: %s", hit.url)
-        return None, "error"
+        return None, "error", domain
 
 
 async def search_stream(
@@ -93,8 +113,9 @@ async def search_stream(
         return
 
     stats: Counter[str] = Counter()
+    failed: list[dict] = []
     if not hits:
-        yield {"type": "done", "found": 0, "checked": 0, "stats": {}}
+        yield {"type": "done", "found": 0, "checked": 0, "stats": {}, "failed": [], "no_search_results": True}
         return
 
     total = len(hits)
@@ -103,9 +124,11 @@ async def search_stream(
     done = found = 0
     try:
         for fut in asyncio.as_completed(tasks):
-            offer, reason = await fut
+            offer, reason, domain = await fut
             done += 1
             stats[reason] += 1
+            if offer is None:
+                failed.append({"domain": domain, "reason": reason})
             if offer is not None:
                 found += 1
                 yield {"type": "result", "offer": asdict(offer)}
@@ -113,4 +136,4 @@ async def search_stream(
     finally:
         for t in tasks:
             t.cancel()
-    yield {"type": "done", "found": found, "checked": total, "stats": dict(stats)}
+    yield {"type": "done", "found": found, "checked": total, "stats": dict(stats), "failed": failed}
