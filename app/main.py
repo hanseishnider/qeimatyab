@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .cache import TTLCache
@@ -17,6 +17,7 @@ from .search import make_provider
 
 logging.basicConfig(level=logging.INFO)
 BASE = Path(__file__).parent
+VERSION = "0.2.0"
 
 
 @asynccontextmanager
@@ -30,7 +31,7 @@ async def lifespan(app: FastAPI):
     await app.state.fetcher.aclose()
 
 
-app = FastAPI(title="قیمت‌یاب", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="قیمت‌یاب", version=VERSION, lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 
@@ -50,9 +51,27 @@ async def service_worker():
     return FileResponse(BASE / "static" / "sw.js", media_type="application/javascript")
 
 
+BOT_PAGE = """<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>ربات قیمت‌یاب</title>
+<body style="font-family:Tahoma,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.9">
+<h1>ربات قیمت‌یاب (QimatyabBot)</h1>
+<p>قیمت‌یاب هنگام جستجوی کاربر، صفحه محصول فروشگاه‌ها را یک‌بار می‌خواند تا قیمت و موجودی را کنار هم نشان دهد
+و کاربر را برای خرید به خود فروشگاه بفرستد.</p>
+<p>این ربات فایل <code>robots.txt</code> را رعایت می‌کند و تعداد درخواست‌ها را محدود نگه می‌دارد.
+اگر نمی‌خواهید سایت شما خوانده شود، در robots.txt بنویسید:</p>
+<pre dir="ltr">User-agent: QimatyabBot
+Disallow: /</pre>
+</body></html>"""
+
+
+@app.get("/bot", include_in_schema=False)
+async def bot_info():
+    return HTMLResponse(BOT_PAGE)
+
+
 @app.get("/api/health")
 async def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": VERSION}
 
 
 @app.get("/api/search")

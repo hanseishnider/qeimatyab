@@ -81,8 +81,7 @@ async def discover(query: str, provider: SearchProvider, s: Settings) -> list[Se
 
 
 async def _process(hit: SearchHit, query: str, s: Settings, fetcher: Fetcher, cache: TTLCache):
-    """(offer | None, reason, domain)"""
-    domain = (urlparse(hit.url).hostname or "").removeprefix("www.")
+    """(offer | None, reason, url)"""
     try:
         offer = cache.get(hit.url)
         if offer is MISS:
@@ -90,16 +89,16 @@ async def _process(hit: SearchHit, query: str, s: Settings, fetcher: Fetcher, ca
             offer = await asyncio.to_thread(extract_offer, page.html, page.url, hit.title)
             cache.set(hit.url, offer)
         if offer is None:
-            return None, "no_price", domain
+            return None, "no_price", hit.url
         rel = relevance(query, f"{offer.title} {hit.title}")
         if rel < s.min_relevance:
-            return None, "irrelevant", domain
-        return replace(offer, relevance=round(rel, 2)), "ok", domain
+            return None, "irrelevant", hit.url
+        return replace(offer, relevance=round(rel, 2)), "ok", hit.url
     except FetchError as e:
-        return None, e.reason, domain
+        return None, e.reason, hit.url
     except Exception:
         log.exception("processing failed: %s", hit.url)
-        return None, "error", domain
+        return None, "error", hit.url
 
 
 async def search_stream(
@@ -112,6 +111,7 @@ async def search_stream(
         yield {"type": "error", "message": str(e)}
         return
 
+    log.info("search q=%r hits=%d", query, len(hits))
     stats: Counter[str] = Counter()
     failed: list[dict] = []
     if not hits:
@@ -124,11 +124,13 @@ async def search_stream(
     done = found = 0
     try:
         for fut in asyncio.as_completed(tasks):
-            offer, reason, domain = await fut
+            offer, reason, url = await fut
             done += 1
             stats[reason] += 1
+            log.info("page reason=%s url=%s", reason, url)
             if offer is None:
-                failed.append({"domain": domain, "reason": reason})
+                u = urlparse(url)
+                failed.append({"domain": (u.hostname or "").removeprefix("www."), "reason": reason, "path": u.path[:60]})
             if offer is not None:
                 found += 1
                 yield {"type": "result", "offer": asdict(offer)}

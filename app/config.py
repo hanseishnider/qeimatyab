@@ -22,7 +22,10 @@ class Settings:
     respect_robots: bool = True
     cache_ttl: int = 900
     min_relevance: float = 0.6
-    user_agent: str = "Mozilla/5.0 (compatible; QimatyabBot/0.1)"
+    user_agent: str = (
+        "Mozilla/5.0 (compatible; QimatyabBot/0.2; +https://qimatyab.onrender.com/bot) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+    )
 
     @classmethod
     def from_env(cls) -> "Settings":

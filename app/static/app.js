@@ -117,7 +117,7 @@
           setStatus("پیشنهادی با قیمت قابل‌خواندن پیدا نشد. نام برند و مدل را دقیق‌تر بنویسید.");
         }
         const lines = Object.entries(m.stats || {}).map(([k, v]) => `${STAT_LABELS[k] || k}: ${fmt.format(v)}`);
-        const bad = (m.failed || []).map((f) => `${f.domain} (${STAT_LABELS[f.reason] || f.reason})`);
+        const bad = (m.failed || []).map((f) => `${f.domain}${f.path || ""} (${STAT_LABELS[f.reason] || f.reason})`);
         const text = [lines.join(" · "), bad.length ? "سایت‌های ناموفق: " + bad.join("، ") : ""].filter(Boolean).join("\n");
         if (text) { el.statsBody.textContent = text; el.stats.hidden = false; }
         finish();
