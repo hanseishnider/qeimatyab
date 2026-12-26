@@ -11,13 +11,14 @@ from fastapi.staticfiles import StaticFiles
 
 from .cache import TTLCache
 from .config import Settings
-from .fetcher import Fetcher
+from .extractors import diagnose
+from .fetcher import Fetcher, FetchError
 from .pipeline import search_stream
 from .search import make_provider
 
 logging.basicConfig(level=logging.INFO)
 BASE = Path(__file__).parent
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 @asynccontextmanager
@@ -67,6 +68,29 @@ Disallow: /</pre>
 @app.get("/bot", include_in_schema=False)
 async def bot_info():
     return HTMLResponse(BOT_PAGE)
+
+
+SELFTEST_URLS = [
+    "https://www.digikala.com/product/dkp-7614854/هدفون-بلوتوثی-مدل-ایرپاد-pro",
+    "https://iphonechi.com/238-airpods5",
+    "https://basalam.com/cat/digital/brand-هدفون-ایرپاد-اپل",
+]
+
+
+@app.get("/api/selftest", include_in_schema=False)
+async def selftest(request: Request):
+    """خلاصه‌ی فنی چند صفحه‌ی نمونه، همان‌طور که سرور می‌بیند. فقط برای عیب‌یابی؛ در لاگ هم نوشته می‌شود."""
+    out = []
+    for u in SELFTEST_URLS:
+        try:
+            page = await request.app.state.fetcher.fetch(u)
+            d = {"status": "ok", **diagnose(page.html)}
+        except FetchError as e:
+            d = {"status": e.reason}
+        d["url"] = u
+        logging.getLogger("qimatyab").info("selftest %s", json.dumps(d, ensure_ascii=False))
+        out.append(d)
+    return out
 
 
 @app.get("/api/health")

@@ -17,10 +17,11 @@ class Settings:
     brave_api_key: str = ""
     max_pages: int = 24
     max_per_domain: int = 2
-    fetch_timeout: float = 8.0
+    fetch_timeout: float = 6.0
     concurrency: int = 10
     respect_robots: bool = True
     cache_ttl: int = 900
+    search_deadline: float = 25.0
     min_relevance: float = 0.6
     user_agent: str = (
         "Mozilla/5.0 (compatible; QimatyabBot/0.2; +https://qimatyab.onrender.com/bot) "
@@ -40,6 +41,7 @@ class Settings:
             concurrency=int(e("CONCURRENCY", cls.concurrency)),
             respect_robots=_bool(e("RESPECT_ROBOTS"), True),
             cache_ttl=int(e("CACHE_TTL", cls.cache_ttl)),
+            search_deadline=float(e("SEARCH_DEADLINE", cls.search_deadline)),
             min_relevance=float(e("MIN_RELEVANCE", cls.min_relevance)),
             user_agent=e("USER_AGENT", cls.user_agent),
         )

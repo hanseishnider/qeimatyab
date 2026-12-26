@@ -1,29 +1,28 @@
-"""آخرین راه: پیدا کردن عدد کنار «تومان/ریال» در متن صفحه. دقت پایین."""
+"""آخرین راه: عدد کنار «تومان/ریال» در متن صفحه. فقط برای صفحه‌ای که شبیه صفحه یک محصول باشد."""
 from __future__ import annotations
 
 import re
 
-from bs4 import BeautifulSoup
-
 from ..models import RawProduct
-from ..normalize import parse_price, to_en_digits
+from ..normalize import parse_price
 
 _PRICE_RE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{4,})\s*(تومان|ریال)")
+MAX_DISTINCT_PRICES = 3  # صفحه محصول معمولاً ۱ تا ۳ قیمت دارد (قیمت اصلی، قبل تخفیف، ...)؛ بیشتر یعنی لیست
 
 
-def from_text(soup: BeautifulSoup) -> RawProduct | None:
-    body = soup.body or soup
-    for t in body(["script", "style", "noscript", "nav", "footer", "header"]):
-        t.decompose()
-    text = to_en_digits(body.get_text(" ", strip=True))
-    m = _PRICE_RE.search(text)
-    if not m:
+def count_prices(visible: str) -> int:
+    return len({m.group(1) for m in _PRICE_RE.finditer(visible)})
+
+
+def from_text(visible: str, h1: str | None) -> RawProduct | None:
+    """visible: متن قابل‌مشاهده‌ی صفحه با ارقام انگلیسی."""
+    if not h1:
         return None
+    matches = list(_PRICE_RE.finditer(visible))
+    if not matches or len({m.group(1) for m in matches}) > MAX_DISTINCT_PRICES:
+        return None
+    m = matches[0]
     price = parse_price(m.group(1))
     if price is None:
         return None
-    h1 = soup.find("h1")
-    return RawProduct(
-        name=h1.get_text(" ", strip=True) if h1 else None,
-        price=price, currency="IRR" if m.group(2) == "ریال" else "IRT", source="text",
-    )
+    return RawProduct(name=h1, price=price, currency="IRR" if m.group(2) == "ریال" else "IRT", source="text")

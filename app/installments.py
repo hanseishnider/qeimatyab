@@ -27,7 +27,10 @@ def _attr_haystack(soup: BeautifulSoup) -> str:
 
 def detect_installments(soup: BeautifulSoup) -> Installments:
     attrs = _attr_haystack(soup)
-    visible = norm_text(soup.get_text(" ", strip=True))
+    visible = norm_text(" ".join(
+        t for t in soup.find_all(string=True)
+        if t.parent is not None and t.parent.name not in {"script", "style", "noscript", "template"}
+    ))
 
     found: dict[str, str] = {}
     for key, (_, aliases) in PROVIDERS.items():

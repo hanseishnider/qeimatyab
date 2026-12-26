@@ -18,7 +18,7 @@ class DuckDuckGoProvider:
             raise SearchError("بسته ddgs نصب نیست: pip install ddgs") from e
 
         def run():
-            return list(DDGS().text(query, region="wt-wt", safesearch="moderate", max_results=limit))
+            return list(DDGS(timeout=6).text(query, region="wt-wt", safesearch="moderate", max_results=limit))
 
         try:
             rows = await asyncio.to_thread(run)

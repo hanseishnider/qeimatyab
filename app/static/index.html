@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>قیمت‌یاب | قیمت و اقساط یک کالا، از فروشگاه‌های سراسر وب</title>
+  <title>قیمت‌یاب | قیمت، نقد و اقساط یک کالا از فروشگاه‌های سراسر وب</title>
+  <meta name="description" content="هر کالا را از فروشگاه‌های بزرگ و کوچک پیدا کنید و قیمت، موجودی و شرایط نقد یا اقساط را کنار هم ببینید.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
@@ -11,48 +12,66 @@
   <meta name="theme-color" content="#1f3a68">
   <link rel="icon" type="image/png" href="/static/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icon-192.png">
-  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 <body>
   <header class="top">
     <div class="wrap">
+      <p class="kicker">مقایسه قیمت · نقد و اقساط</p>
       <h1>قیمت‌یاب</h1>
-      <p class="lede">نام کالا را بنویسید تا قیمت، موجودی و امکان خرید اقساطی را در فروشگاه‌های بزرگ و کوچک کنار هم ببینید.</p>
+      <p class="lede">هر کالا را از فروشگاه‌های بزرگ و کوچک پیدا می‌کنیم و شرایط خرید را کنار هم می‌گذاریم. انتخاب با شماست.</p>
       <form id="form" role="search">
         <label class="sr" for="q">نام کالا</label>
         <input id="q" name="q" type="search" minlength="2" maxlength="100" required
-               placeholder="مثلاً گوشی سامسونگ A56 128 گیگ" autocomplete="off">
-        <button id="go" type="submit">جستجو</button>
+               placeholder="مثلاً گوشی سامسونگ A56" autocomplete="off">
+        <button id="go" class="primary" type="submit">جستجو</button>
       </form>
+      <div class="chips" id="chips" aria-label="نمونه جستجو">
+        <button type="button" class="chip">گوشی سامسونگ A56</button>
+        <button type="button" class="chip">ایرپاد پرو</button>
+        <button type="button" class="chip">لپ‌تاپ ایسوس</button>
+        <button type="button" class="chip">تلویزیون سونی</button>
+      </div>
     </div>
   </header>
 
   <main class="wrap">
+    <section id="how" class="how">
+      <div><b>۱</b><p>نام کالا را بنویسید؛ در وب دنبال صفحه محصول فروشگاه‌ها می‌گردیم.</p></div>
+      <div><b>۲</b><p>قیمت و شرایط را از خود صفحه هر فروشگاه می‌خوانیم و با متن صفحه تطبیق می‌دهیم.</p></div>
+      <div><b>۳</b><p>شما انتخاب می‌کنید؛ خرید مستقیماً در سایت فروشنده انجام می‌شود.</p></div>
+    </section>
+
     <div id="status" role="status" aria-live="polite"></div>
     <div id="bar" class="bar" hidden><i></i></div>
 
     <div id="tools" class="tools" hidden>
-      <label><input type="checkbox" id="onlyInst"> فقط اقساطی</label>
-      <label><input type="checkbox" id="onlyStock"> فقط موجود</label>
+      <div class="seg" role="group" aria-label="نوع پرداخت">
+        <button type="button" data-pay="all" aria-pressed="true">همه</button>
+        <button type="button" data-pay="inst" aria-pressed="false">اقساطی</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="onlyStock"> فقط موجود</label>
       <label class="sort">مرتب‌سازی
         <select id="sort">
           <option value="asc">ارزان‌ترین</option>
           <option value="desc">گران‌ترین</option>
+          <option value="tier">فروشگاه‌های بزرگ اول</option>
         </select>
       </label>
     </div>
 
     <ol id="results" class="ledger"></ol>
+    <div id="empty" class="empty" hidden></div>
     <details id="stats" class="stats" hidden><summary>جزئیات بررسی</summary><p id="statsBody"></p></details>
   </main>
 
   <footer class="wrap note">
-    قیمت‌ها و برچسب اقساط به‌صورت خودکار از صفحه هر فروشگاه خوانده می‌شود و ممکن است دقیق نباشد.
-    پیش از پرداخت، قیمت و شرایط را در خود فروشگاه بررسی کنید.
-    <span class="ver">نسخه ۰٫۲</span>
+    قیمت‌ها از صفحه محصول هر فروشگاه خوانده می‌شود و کنار هر نتیجه منبع و زمان بررسی آمده است.
+    «اقساط» یعنی نام آن سرویس در صفحه فروشنده دیده شده؛ شرایط نهایی را هنگام پرداخت در سایت فروشنده ببینید.
+    <span class="ver">نسخه ۰٫۳</span>
   </footer>
 
-  <script src="/static/app.js?v=2" defer></script>
+  <script src="/static/app.js?v=3" defer></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
 </body>
 </html>

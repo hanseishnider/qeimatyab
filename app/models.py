@@ -35,3 +35,6 @@ class Offer:
     installments: Installments
     store_address: str | None = None
     relevance: float = 0.0
+    verified: bool = False  # قیمت عیناً در متن قابل‌مشاهده‌ی صفحه هم پیدا شد
+    checked_at: str = ""  # زمان خواندن صفحه (UTC)
+    store_tier: str | None = None  # بزرگ / بازارچه (فقط برای فروشگاه‌های فهرست دستی)
